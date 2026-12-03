@@ -1,0 +1,1 @@
+Map Studio 1.4: 19 existing and 5 vector-tool computational tests passed. Browser draw, buffer, KML/SHP export, PyShp/Shapely validation and re-import passed. See ../validation-current.txt.

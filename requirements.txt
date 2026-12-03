@@ -1,0 +1,2 @@
+# Python 3.10+ standard library only. No pip dependencies.
+# JSZip and all browser code are bundled locally. Node.js is optional for tests.

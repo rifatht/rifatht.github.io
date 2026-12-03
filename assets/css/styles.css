@@ -171,3 +171,5 @@ img{max-width:100%}
 .hero-map-visual figcaption a:hover{text-decoration:underline;text-underline-offset:3px}
 @media(max-width:1000px){.hero-map-visual{max-width:610px}}
 @media(max-width:600px){.hero-map-link{padding:10px 10px 6px}.hero-map-image{max-height:none}.hero-map-visual figcaption{align-items:flex-start;gap:8px;padding:11px 13px;font-size:11px}.hero-map-visual figcaption a{font-size:11px}}
+
+:focus-visible{outline:3px solid #2a9d9a;outline-offset:4px}

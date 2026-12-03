@@ -1,0 +1,29 @@
+# TerraSense Lab
+
+No paid infrastructure configured. Run using root START_LOCAL.bat or deploy the static site. The offline TIFF demo is embedded in JavaScript and does not need fetch. Use the local server for live imagery. See guide.html for training.
+
+## Data provenance and dependencies
+- demo/before and demo/after: generated synthetic 64×64 float32 single-band GeoTIFFs, EPSG:4326, bounds [90.36,23.72,90.40,23.76]; not satellite observations. Included source generator `make_demo.py` is a development-only utility requiring numpy and rasterio. No runtime Python packages needed.
+- Live demo is an on-demand real scene request, not an embedded real observation. Network restrictions prevented obtaining and bundling real spectral data in this release.
+- Sentinel-2: Element84 Earth Search v1 `sentinel-2-l2a`; POST /search, first page only, 25, 50 or 100 items; COG assets red/green/blue/nir/swir16/scl. Verify provider raster metadata; where `earthsearch:boa_offset_applied=true` avoid applying offset again. Provider metadata inconsistencies are documented; inspect original product calibration before scientific use.
+- Landsat: public Microsoft Planetary Computer `landsat-c2-l2`, platforms landsat-8/9; temporary signed asset URL from public SAS `/api/sas/v1/sign`. This mode is experimental. No account, key or paid backend configured. Do not export SAS credentials.
+- GeoTIFF.js 2.1.3 (MIT) dynamically loaded from jsDelivr for compressed files and remote COGs. The pinned library is not vendored because external downloads were blocked in the release environment. Uncompressed single-band local TIFF demo uses local parser. Native browser connectivity/CORS, CDN and actual COG decoder must be tested on the deployed site.
+- Optional OSM basemap; no caching or bulk downloading. Natural Earth fallback is generalized.
+
+## Computation and boundaries
+WGS84 preview grid with 64, 128 or 192 samples per side. Nearest-neighbor sampling at grid cell centers from north-up EPSG:4326, EPSG:3857 or WGS84 UTM raster windows. 1.6 million native pixels max per window, AOI roughly 0.08 degrees per side, 40 MB per uploaded band, no multi-scene mosaics. AOI polygon shapefile or KML defines the search bounds and masks preview cell centres outside the polygon union, including holes. This is not native-resolution clipping. Reflectance outside 0–1.5 excluded, as are nodata, invalid QA and saturation. Sentinel SCL 4–7 accepted; Landsat QA_PIXEL bits 0–5 must be clear and QA_RADSAT zero. Local inputs require pre-masked data and manual scaling. Exports are georeferenced EPSG:4326 Float32 preview GeoTIFFs for scalar indices, not native-resolution observations. RGB exports PNG and georeferenced RGBA display previews. No pixel-area estimates or land cover classification.
+
+## Tests
+`node lab/terrasense/tests.cjs` runs 18 tests, including offline TIFF parsing and sampling. `python lab/vector_browser_test.py` requires Playwright and Chromium; direct HTML loading with actual local TIFF bytes and KML study areas. Earlier provider mock checks are not live API verification. Browser navigation and outbound HTTP were blocked in the environment. Test actual live source after publication. No secrets are required.
+
+### Geographic view (4.1.8)
+Street tiles are enabled by default online; pan by dragging when not drawing. The synthetic Dhaka raster is optional and explicitly labelled; masked cells are transparent. The geographic preview uses latitude/longitude placement of tile bounds (approximate within each tile), not a full Web Mercator raster reprojection. Tiles may fail; offline Natural Earth and named city context remain.
+
+## Scene-first workflow (4.1.9)
+On open, request a real Sentinel-2 scene for Dhaka (January–March 2025); prefer full bounding-box coverage, then lowest scene cloud. Load the calibrated RGB bands first, then calculate index products. The map shows RGB and the selected index/date with independent visibility and index opacity, legend and compact statistics. Calculated products remain in memory until inputs or change threshold change. For local files missing RGB, scalar analysis remains possible without a false image. Provider errors show a clear failure and no synthetic replacement. RGB is a stretched PNG/RGBA GeoTIFF display; scalar and sampled band exports are georeferenced preview TIFFs. Real remote retrieval has not been verified.
+
+## Custom raster calculator (1.5)
+Select **Custom raster formula**, name your layer, enter a formula and check it before running. For example `(NIR-RED)/(NIR+RED)` or `where(NIR>0.4,1,0)`. Only the five calibrated reflectance bands and their Sentinel-2 aliases B02/B03/B04/B08/B11 are supported. Aliases are semantic; use band names for Landsat. Arithmetic, comparisons, abs/sqrt/log/exp/min/max/clamp/where are allowed. No JavaScript or arbitrary functions. All referenced bands must be valid; QA and polygon masks are applied before evaluation. Division by zero, nonfinite/Float32-overflow results and the reserved GeoTIFF NoData value -9999 are masked. Results use a min–max colour stretch; values are not clipped to −1…1. A repeated layer name replaces that named formula result. Existing layers are snapshots, and editing the expression does not recalculate them until Run. Formula and layer name are included in export metadata. Not a native-grid raster algebra engine; no cross-date band references, raster neighborhoods or arbitrary files yet.
+
+## Direct downloads (1.6)
+Download RGB GeoTIFF (8-bit display RGBA, transparent masked cells), RGB PNG, or a selected scalar index/change Float32 TIFF. The ZIP includes these RGB TIFFs, sampled calibrated single-band TIFFs and metadata. All TIFFs are north-up EPSG:4326 previews, not native-resolution scenes. The original full-scene band control opens the provider URL; actual live download remains unverified.
